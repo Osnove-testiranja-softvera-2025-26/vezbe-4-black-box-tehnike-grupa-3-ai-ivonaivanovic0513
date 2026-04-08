@@ -1,0 +1,67 @@
+# Dokumentacija: Analiza Sistema za Obračun Poštarine
+
+**Datum:** 8. april 2026.  
+**Predmet:** Specifikacija poslovne logike i QA test plan  
+**Kontekst:** Kompanija za prodaju IT opreme (Dostava putem pošte)
+
+---
+
+## 1. Definicija Poslovnih Pravila
+Sistem automatski dodeljuje cenu poštarine i pakovanja na osnovu ukupne vrednosti korpe prema sledećim kriterijumima:
+
+| Vrednost porudžbine (RSD) | Cena poštarine (RSD) | Napomena |
+| :--- | :--- | :--- |
+| $0.01 - 1500.00$ | **195** | Fiksna cena za male porudžbine |
+| $1500.01 - 5000.00$ | **295** | Standardna poštarina |
+| Preko $5000.00$ | **0** | Besplatna dostava |
+
+---
+
+## 2. Test Plan: Klase Ekvivalencije (EP)
+Cilj je podeliti ulazne podatke u grupe koje se tretiraju na isti način kako bi se smanjio broj potrebnih testova uz zadržavanje pokrivenosti.
+
+| ID | Tip klase | Opseg (RSD) | Predstavnik | Očekivani ishod |
+| :--- | :--- | :--- | :--- | :--- |
+| **EK_01** | Validna | $0.01 - 1500.00$ | 750.00 | **195 RSD** |
+| **EK_02** | Validna | $1500.01 - 5000.00$ | 3000.00 | **295 RSD** |
+| **EK_03** | Validna | $> 5000.00$ | 6000.00 | **0 RSD (Besplatno)** |
+| **EK_04** | Nevalidna | $\le 0$ | -100.00 | **Error (Nevalidan iznos)** |
+| **EK_05** | Nevalidna | Nenumerički unos | "IT_Oprema" | **Error (Sistem odbija unos)** |
+
+---
+
+## 3. Analiza Graničnih Vrednosti (BVA)
+Fokus na prelazne tačke gde najčešće dolazi do grešaka u logičkim operatorima ($<$ vs $\le$).
+
+| Test Case | Vrednost (RSD) | Očekivani rezultat | Opis |
+| :--- | :--- | :--- | :--- |
+| **BVA_01** | 0.00 | **Error** | Donja granica (nula) |
+| **BVA_02** | 1500.00 | **195 RSD** | Gornja ivica prve klase |
+| **BVA_03** | 1500.01 | **295 RSD** | Donja ivica druge klase |
+| **BVA_04** | 5000.00 | **295 RSD** | Gornja ivica druge klase |
+| **BVA_05** | 5000.01 | **0 RSD** | Donja ivica besplatne dostave |
+
+---
+
+## 4. CO-STAR Prompt za QA Generisanje
+Za potrebe budućeg generisanja testnih slučajeva putem AI modela, koristi se sledeći prompt:
+
+> **Context:** Radim na funkcionalnom testiranju modula za dostavu IT opreme.  
+> **Objective:** Kreiraj tabelu testnih slučajeva (EP i BVA).  
+> **Style:** QA Engineer.  
+> **Response Rules:** Primeni pravila: do 1500 (195 RSD), do 5000 (295 RSD), preko 5000 (Besplatno).  
+> **Output:** MD tabela sa kolonama: ID, Tip, Predstavnik, Očekivani rezultat.
+
+---
+
+## 5. Tehnička Implementacija (C# Primer)
+```csharp
+public decimal IzracunajPostarinu(decimal vrednost)
+{
+    if (vrednost <= 0) throw new Exception("Vrednost mora biti veća od 0.");
+    
+    if (vrednost <= 1500) return 195;
+    if (vrednost <= 5000) return 295;
+    
+    return 0; // Besplatna dostava
+}
